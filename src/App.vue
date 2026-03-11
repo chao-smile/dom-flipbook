@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { toPng } from 'html-to-image'
 import Flipbook from 'flipbook-vue'
 import BookPage from './components/BookPage.vue'
@@ -57,13 +57,15 @@ const bookPages = [
 
 const renderNodes = ref([])
 const pages = ref([])
-const pagesHiRes = ref([])
 const flipbookRef = ref(null)
 const rendering = ref(false)
 const renderMessage = ref('')
 const currentPage = ref(1)
 const contentScale = ref(1)
+const polygonCount = 4
+const pagePixelRatio = 0.82
 let renderToken = 0
+let contentScaleTimer = null
 
 const hasPages = computed(() => pages.value.length > 0)
 const canPrev = computed(() => currentPage.value > 1 && hasPages.value)
@@ -74,6 +76,8 @@ const canContentZoomOut = computed(() => contentScale.value > 0.8)
 const setRenderNode = (el, index) => {
   renderNodes.value[index] = el || undefined
 }
+
+const sleepFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 
 const renderDomPagesToImages = async () => {
   const token = ++renderToken
@@ -90,16 +94,20 @@ const renderDomPagesToImages = async () => {
 
   try {
     const normal = []
-    const hiRes = []
     for (const node of nodes) {
-      normal.push(await toPng(node, { cacheBust: true, pixelRatio: 1, backgroundColor: '#f5ecdc' }))
-      hiRes.push(await toPng(node, { cacheBust: true, pixelRatio: 2, backgroundColor: '#f5ecdc' }))
+      normal.push(
+        await toPng(node, {
+          cacheBust: true,
+          pixelRatio: pagePixelRatio,
+          backgroundColor: '#f5ecdc'
+        })
+      )
+      await sleepFrame()
     }
     if (token !== renderToken) {
       return
     }
     pages.value = normal
-    pagesHiRes.value = hiRes
     renderMessage.value = ''
   } catch (error) {
     renderMessage.value = `书页生成失败: ${error instanceof Error ? error.message : 'unknown error'}`
@@ -138,11 +146,22 @@ const handleFlipEnd = (page) => {
 }
 
 watch(contentScale, () => {
-  renderDomPagesToImages()
+  if (contentScaleTimer) {
+    window.clearTimeout(contentScaleTimer)
+  }
+  contentScaleTimer = window.setTimeout(() => {
+    renderDomPagesToImages()
+  }, 120)
 })
 
 onMounted(() => {
   renderDomPagesToImages()
+})
+
+onBeforeUnmount(() => {
+  if (contentScaleTimer) {
+    window.clearTimeout(contentScaleTimer)
+  }
 })
 </script>
 
@@ -160,16 +179,15 @@ onMounted(() => {
           ref="flipbookRef"
           class="book-viewer"
           :pages="pages"
-          :pagesHiRes="pagesHiRes"
           :singlePage="true"
           :dragToFlip="true"
           :clickToZoom="false"
-          :flipDuration="700"
+          :flipDuration="560"
           :zoomDuration="320"
-          :zooms="[1, 1.6, 2.2]"
-          :ambient="0.78"
-          :gloss="0.2"
-          :nPolygons="6"
+          :zooms="[1, 1.35, 1.7]"
+          :ambient="0.82"
+          :gloss="0.16"
+          :nPolygons="polygonCount"
           wheel="zoom"
           @flip-left-end="handleFlipEnd"
           @flip-right-end="handleFlipEnd"
@@ -212,14 +230,18 @@ onMounted(() => {
 <style scoped>
 .app-shell {
   min-height: 100vh;
-  padding: 20px 16px 28px;
+  min-height: 100dvh;
+  padding:
+    calc(16px + env(safe-area-inset-top))
+    16px
+    calc(20px + env(safe-area-inset-bottom));
   background: radial-gradient(circle at top, #f9f2e5, #ede0ca 48%, #ddc7a4 100%);
   color: #2e2319;
 }
 
 .top-bar {
   margin: 0 auto 16px;
-  max-width: 520px;
+  width: clamp(300px, 90vw, 920px);
   text-align: left;
 }
 
@@ -237,13 +259,14 @@ onMounted(() => {
 
 .stage {
   margin: 0 auto;
-  width: min(100%, 520px);
+  width: 100%;
 }
 
 .book-frame {
   position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 4;
+  width: clamp(300px, 90vw, 920px);
+  margin: 0 auto;
+  aspect-ratio: 16 / 10;
   border-radius: 16px;
   overflow: hidden;
   background: linear-gradient(160deg, #fefaf2, #ead7b7);
@@ -276,7 +299,8 @@ onMounted(() => {
 }
 
 .controls {
-  margin-top: 14px;
+  width: clamp(300px, 90vw, 920px);
+  margin: 14px auto 0;
   padding: 12px;
   border-radius: 14px;
   background: rgba(255, 249, 239, 0.88);
@@ -331,8 +355,8 @@ button:disabled {
 }
 
 .render-node {
-  width: 720px;
-  height: 960px;
+  width: 960px;
+  height: 600px;
 }
 
 :deep(.polygon.blank) {
@@ -340,7 +364,7 @@ button:disabled {
 }
 
 :deep(.polygon .lighting) {
-  opacity: 0.65;
+  opacity: 0.5;
 }
 
 :deep(.polygon.blank .lighting) {

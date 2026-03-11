@@ -43,7 +43,7 @@ defineProps({
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 30px 38px 26px;
+  padding: 22px 28px 18px;
   background:
     linear-gradient(120deg, rgba(165, 129, 83, 0.08), transparent 30%),
     linear-gradient(180deg, #fdf4e4 0%, #f8ebd4 62%, #efddbe 100%);
@@ -71,24 +71,24 @@ defineProps({
 }
 
 .page-header {
-  margin-bottom: 18px;
-  padding-bottom: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid rgba(107, 79, 44, 0.35);
 }
 
 .chapter {
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: 0.08em;
 }
 
 .index {
-  font-size: 16px;
+  font-size: 13px;
   color: #7c5b32;
 }
 
 .content-window {
   position: relative;
-  height: calc(100% - 110px);
+  height: calc(100% - 72px);
   overflow: hidden;
 }
 
@@ -100,40 +100,40 @@ defineProps({
 
 h2 {
   margin: 0;
-  font-size: 34px;
+  font-size: 26px;
   line-height: 1.2;
 }
 
 .lead {
-  margin: 16px 0 14px;
-  font-size: 22px;
-  line-height: 1.5;
+  margin: 8px 0 8px;
+  font-size: 16px;
+  line-height: 1.45;
 }
 
 ul {
   margin: 0;
-  padding-left: 26px;
+  padding-left: 22px;
 }
 
 li {
-  margin-bottom: 8px;
-  font-size: 20px;
-  line-height: 1.45;
+  margin-bottom: 5px;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 blockquote {
-  margin: 22px 0 0;
-  padding: 10px 14px;
-  border-left: 4px solid #8b6738;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid #8b6738;
   background: rgba(126, 83, 34, 0.08);
-  font-size: 22px;
+  font-size: 16px;
 }
 
 .page-footer {
-  margin-top: 8px;
-  padding-top: 10px;
+  margin-top: 4px;
+  padding-top: 6px;
   border-top: 1px solid rgba(107, 79, 44, 0.3);
-  font-size: 14px;
+  font-size: 12px;
   color: #6f5437;
 }
 </style>
