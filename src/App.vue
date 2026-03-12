@@ -1,7 +1,6 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { toPng } from 'html-to-image'
-import Flipbook from 'flipbook-vue'
+import { computed, ref } from 'vue'
+import DomFlipbook from '../packages/dom-flipbook/src'
 import BookPage from './components/BookPage.vue'
 
 const bookPages = [
@@ -27,7 +26,7 @@ const bookPages = [
     lead: '第三页是一张城市地图，地铁线像会发光的脉络，终点站从未见过。',
     points: ['站名被手写体覆盖，像刚改过。', '她沿着线路看见自己住处被圈了红点。', '红点每过一分钟就向东移动一格。'],
     quote: '“地图不是记录过去，而是提示下一步。”',
-    footer: 'Custom DOM Page'
+    footer: 'DOM Slot Pages'
   },
   {
     chapter: '第三章',
@@ -35,7 +34,7 @@ const bookPages = [
     lead: '第四页画着一只没有表盘的钟，秒针逆时针飞转，房间开始失重。',
     points: ['书页边缘出现轻微波纹。', '墙上的影子先动，人才跟着动。', '她听见有人在背后轻声倒数。'],
     quote: '“当时间反向，选择会先于结果出现。”',
-    footer: 'Content Zoom Ready'
+    footer: 'Live DOM Rendering'
   },
   {
     chapter: '第四章',
@@ -51,72 +50,19 @@ const bookPages = [
     lead: '最后一页并非结尾，而是一面镜子。镜中她正翻到第一页，循环再次开始。',
     points: ['镜面上浮现“继续”按钮。', '铜铃在门口又响了一次。', '雨声停了，街道像刚被重置。'],
     quote: '“故事不会结束，只会换一个读者。”',
-    footer: 'Vite + Vue3 + flipbook-vue'
+    footer: 'Slot Only Flipbook'
   }
 ]
 
-const renderNodes = ref([])
-const pages = ref([])
 const flipbookRef = ref(null)
-const rendering = ref(false)
-const renderMessage = ref('')
 const currentPage = ref(1)
 const contentScale = ref(1)
 const polygonCount = 4
-const pagePixelRatio = 0.82
-let renderToken = 0
-let contentScaleTimer = null
 
-const hasPages = computed(() => pages.value.length > 0)
-const canPrev = computed(() => currentPage.value > 1 && hasPages.value)
-const canNext = computed(() => currentPage.value < bookPages.length && hasPages.value)
+const canPrev = computed(() => currentPage.value > 1)
+const canNext = computed(() => currentPage.value < bookPages.length)
 const canContentZoomIn = computed(() => contentScale.value < 1.5)
 const canContentZoomOut = computed(() => contentScale.value > 0.8)
-
-const setRenderNode = (el, index) => {
-  renderNodes.value[index] = el || undefined
-}
-
-const sleepFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-
-const renderDomPagesToImages = async () => {
-  const token = ++renderToken
-  rendering.value = true
-  renderMessage.value = '正在生成书页，请稍候...'
-  await nextTick()
-
-  const nodes = renderNodes.value.slice(0, bookPages.length)
-  if (nodes.length !== bookPages.length || nodes.some((node) => !node)) {
-    renderMessage.value = '书页渲染节点初始化失败'
-    rendering.value = false
-    return
-  }
-
-  try {
-    const normal = []
-    for (const node of nodes) {
-      normal.push(
-        await toPng(node, {
-          cacheBust: true,
-          pixelRatio: pagePixelRatio,
-          backgroundColor: '#f5ecdc'
-        })
-      )
-      await sleepFrame()
-    }
-    if (token !== renderToken) {
-      return
-    }
-    pages.value = normal
-    renderMessage.value = ''
-  } catch (error) {
-    renderMessage.value = `书页生成失败: ${error instanceof Error ? error.message : 'unknown error'}`
-  } finally {
-    if (token === renderToken) {
-      rendering.value = false
-    }
-  }
-}
 
 const prevPage = () => {
   flipbookRef.value?.flipLeft?.()
@@ -144,86 +90,64 @@ const zoomContent = (step) => {
 const handleFlipEnd = (page) => {
   currentPage.value = page
 }
-
-watch(contentScale, () => {
-  if (contentScaleTimer) {
-    window.clearTimeout(contentScaleTimer)
-  }
-  contentScaleTimer = window.setTimeout(() => {
-    renderDomPagesToImages()
-  }, 120)
-})
-
-onMounted(() => {
-  renderDomPagesToImages()
-})
-
-onBeforeUnmount(() => {
-  if (contentScaleTimer) {
-    window.clearTimeout(contentScaleTimer)
-  }
-})
 </script>
 
 <template>
   <div class="app-shell">
     <header class="top-bar">
       <h1>单书单页翻书 H5 Demo</h1>
-      <p>支持左右滑动翻页、按钮翻页、自定义 DOM 书页与内容缩放。</p>
+      <p>改为只支持 DOM slot pages，移除图片 pages 截图链路。</p>
     </header>
 
     <main class="stage">
       <section class="book-frame">
-        <Flipbook
-          v-if="hasPages"
+        <DomFlipbook
           ref="flipbookRef"
           class="book-viewer"
-          :pages="pages"
-          :singlePage="true"
-          :dragToFlip="true"
-          :clickToZoom="false"
-          :flipDuration="560"
-          :zoomDuration="320"
+          :page-width="960"
+          :page-height="600"
+          :single-page="true"
+          :drag-to-flip="true"
+          :click-to-zoom="false"
+          :flip-duration="560"
+          :zoom-duration="320"
           :zooms="[1, 1.35, 1.7]"
           :ambient="0.82"
           :gloss="0.16"
-          :nPolygons="polygonCount"
+          :n-polygons="polygonCount"
           wheel="zoom"
           @flip-left-end="handleFlipEnd"
           @flip-right-end="handleFlipEnd"
-        />
-        <div v-else class="placeholder">{{ renderMessage || '初始化中...' }}</div>
-        <div v-if="rendering" class="loading-mask">{{ renderMessage }}</div>
+        >
+          <template #pages>
+            <BookPage
+              v-for="(page, index) in bookPages"
+              :key="index"
+              :page="page"
+              :index="index"
+              :content-scale="contentScale"
+            />
+          </template>
+        </DomFlipbook>
       </section>
 
       <section class="controls">
         <div class="control-row">
-          <button :disabled="!canPrev || rendering" @click="prevPage">上一页</button>
-          <button :disabled="!canNext || rendering" @click="nextPage">下一页</button>
+          <button :disabled="!canPrev" @click="prevPage">上一页</button>
+          <button :disabled="!canNext" @click="nextPage">下一页</button>
         </div>
         <div class="control-row">
-          <button :disabled="!canContentZoomOut || rendering" @click="zoomContent(-0.1)">内容 -</button>
-          <button :disabled="!canContentZoomIn || rendering" @click="zoomContent(0.1)">内容 +</button>
+          <button :disabled="!canContentZoomOut" @click="zoomContent(-0.1)">内容 -</button>
+          <button :disabled="!canContentZoomIn" @click="zoomContent(0.1)">内容 +</button>
         </div>
         <div class="control-row">
-          <button :disabled="rendering" @click="zoomViewOut">画面 -</button>
-          <button :disabled="rendering" @click="zoomViewIn">画面 +</button>
+          <button @click="zoomViewOut">画面 -</button>
+          <button @click="zoomViewIn">画面 +</button>
         </div>
         <p class="status">页码 {{ currentPage }} / {{ bookPages.length }} | 内容比例 {{ Math.round(contentScale * 100) }}%</p>
         <p class="tip">手势提示：在书页上左右拖拽即可翻页</p>
       </section>
     </main>
-
-    <div class="render-source" aria-hidden="true">
-      <div
-        v-for="(page, index) in bookPages"
-        :key="`${index}-${contentScale}`"
-        :ref="(el) => setRenderNode(el, index)"
-        class="render-node"
-      >
-        <BookPage :page="page" :index="index" :content-scale="contentScale" />
-      </div>
-    </div>
   </div>
 </template>
 
@@ -278,26 +202,6 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
-.placeholder,
-.loading-mask {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  padding: 16px;
-}
-
-.placeholder {
-  color: #60452f;
-}
-
-.loading-mask {
-  background: rgba(49, 34, 20, 0.35);
-  color: #fff8ed;
-  backdrop-filter: blur(1px);
-}
-
 .controls {
   width: clamp(300px, 90vw, 920px);
   margin: 14px auto 0;
@@ -344,30 +248,5 @@ button:disabled {
 .tip {
   margin-top: 4px;
   color: #84694d;
-}
-
-.render-source {
-  position: fixed;
-  left: -99999px;
-  top: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.render-node {
-  width: 960px;
-  height: 600px;
-}
-
-:deep(.polygon.blank) {
-  background: rgba(246, 236, 217, 0.92) !important;
-}
-
-:deep(.polygon .lighting) {
-  opacity: 0.5;
-}
-
-:deep(.polygon.blank .lighting) {
-  display: none;
 }
 </style>

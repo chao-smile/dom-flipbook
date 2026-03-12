@@ -1,5 +1,19 @@
-# Vue 3 + Vite
+# flipbook-h5-demo
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+This repo now contains two parts:
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+- `packages/dom-flipbook`: reusable Vue 3 DOM-slot flipbook library
+- `src/`: demo app consuming that library locally
+
+## Commands
+
+```bash
+npm run dev
+npm run build:demo
+npm run build:lib
+npm run build
+```
+
+## Library
+
+The extracted library lives in `packages/dom-flipbook` and only supports page DOM passed through the `#pages` slot.

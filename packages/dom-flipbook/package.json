@@ -1,0 +1,61 @@
+{
+  "name": "dom-flipbook",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "DOM-slot-only flipbook component for Vue 3",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chao-smile/dom-flipbook.git"
+  },
+  "homepage": "https://github.com/chao-smile/dom-flipbook#readme",
+  "bugs": {
+    "url": "https://github.com/chao-smile/dom-flipbook/issues"
+  },
+  "keywords": [
+    "vue",
+    "vue3",
+    "flipbook",
+    "page-flip",
+    "dom",
+    "slot"
+  ],
+  "main": "./dist/dom-flipbook.umd.cjs",
+  "module": "./dist/dom-flipbook.js",
+  "types": "./src/index.d.ts",
+  "style": "./dist/dom-flipbook.css",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./dist/dom-flipbook.js",
+      "require": "./dist/dom-flipbook.umd.cjs"
+    },
+    "./style.css": "./dist/dom-flipbook.css",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "src/index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "prepublishOnly": "npm run build",
+    "pack:check": "npm pack --dry-run"
+  },
+  "peerDependencies": {
+    "rematrix": "^0.7.2",
+    "vue": "^3.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.2",
+    "vite": "^7.3.1"
+  }
+}
